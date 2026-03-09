@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASF · Foundational Bible Study</title>
+    
+    <!-- offline + cache control -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    
+    <!-- PWA manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="asflogo.jpg">
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app" id="app"></div>
+
+    <!-- Bible Popup Modal -->
+    <div class="bible-popup" id="biblePopup">
+        <div class="bible-popup-content">
+            <div class="bible-popup-header">
+                <h3 id="popupReference">Loading...</h3>
+                <button class="close-popup" id="closePopup">&times;</button>
+            </div>
+            <div class="bible-popup-body" id="popupText"></div>
+        </div>
+    </div>
+
+    <!-- JavaScript Modules -->
+    <script src="bible-data.js"></script>
+    <script src="studies-data.js"></script>
+    <script src="quiz-data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

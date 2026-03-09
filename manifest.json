@@ -1,0 +1,23 @@
+{
+  "name": "ASF Foundational Bible Study",
+  "short_name": "ASF Bible",
+  "description": "Complete foundational Bible study course by ASF FUTA. Work offline, track progress, and read Bible verses.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#8b1e1e",
+  "theme_color": "#8b1e1e",
+  "icons": [
+    {
+      "src": "asflogo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "asflogo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpg",
+      "purpose": "any maskable"
+    }
+  ]
+}
