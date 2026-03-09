@@ -1,6 +1,6 @@
 {
-  "name": "ASF Foundational Bible Study",
-  "short_name": "ASF Bible",
+  "name": "ASF FOBIS - Foundational Bible Study",
+  "short_name": "ASF FOBIS",
   "description": "Complete foundational Bible study course by ASF FUTA. Work offline, track progress, and read Bible verses.",
   "start_url": "/",
   "display": "standalone",

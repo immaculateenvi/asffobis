@@ -1,7 +1,7 @@
 // Main Application Logic - COMPLETE REGENERATED VERSION with Bible Navigator & Quiz Toggle
 
 // ========== OFFLINE STORAGE + VERSION ==========
-const VERSION = '3.4.0-sleek';
+const VERSION = '3.5.0-fobis';
 const APP_CACHE_KEY = 'asf_app_data';
 
 // Check if we need to clear cache (for updates)
@@ -581,6 +581,127 @@ function addBibleReferenceStyles() {
     `;
     document.head.appendChild(style);
 }
+
+// ========== PWA INSTALL PROMPT ==========
+let deferredPrompt;
+const installPrompt = document.getElementById('installPrompt');
+const installButton = document.getElementById('installApp');
+const closeInstallPrompt = document.getElementById('closeInstallPrompt');
+const installLater = document.getElementById('installLater');
+
+// Check if app is already installed (standalone mode)
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || 
+                     window.navigator.standalone || 
+                     document.referrer.includes('android-app://');
+
+// Don't show install prompt if already installed
+if (isStandalone) {
+    console.log('App is already installed');
+} else {
+    // Check if user has dismissed the prompt before
+    const promptDismissed = localStorage.getItem('asf_install_prompt_dismissed');
+    const promptDismissedTime = promptDismissed ? parseInt(promptDismissed) : 0;
+    const now = Date.now();
+    const oneDay = 24 * 60 * 60 * 1000; // 24 hours
+    
+    // Show prompt if not dismissed within last 24 hours
+    if (!promptDismissed || (now - promptDismissedTime) > oneDay) {
+        // Wait a bit before showing the prompt
+        setTimeout(() => {
+            if (deferredPrompt) {
+                showInstallPrompt();
+            }
+        }, 3000);
+    }
+}
+
+// Listen for the beforeinstallprompt event
+window.addEventListener('beforeinstallprompt', (e) => {
+    // Prevent Chrome 67 and earlier from automatically showing the prompt
+    e.preventDefault();
+    // Stash the event so it can be triggered later
+    deferredPrompt = e;
+    
+    // Check if we should show the prompt
+    const promptDismissed = localStorage.getItem('asf_install_prompt_dismissed');
+    const promptDismissedTime = promptDismissed ? parseInt(promptDismissed) : 0;
+    const now = Date.now();
+    const oneDay = 24 * 60 * 60 * 1000;
+    
+    if (!promptDismissed || (now - promptDismissedTime) > oneDay) {
+        // Don't show immediately, wait for user interaction or timeout
+        setTimeout(() => {
+            if (deferredPrompt && !isStandalone) {
+                showInstallPrompt();
+            }
+        }, 5000); // Show after 5 seconds
+    }
+});
+
+function showInstallPrompt() {
+    if (installPrompt && !isStandalone) {
+        installPrompt.style.display = 'flex';
+    }
+}
+
+// Handle install button click
+if (installButton) {
+    installButton.addEventListener('click', async () => {
+        if (!deferredPrompt) {
+            installPrompt.style.display = 'none';
+            return;
+        }
+        
+        // Show the install prompt
+        deferredPrompt.prompt();
+        
+        // Wait for the user to respond to the prompt
+        const { outcome } = await deferredPrompt.userChoice;
+        console.log(`User response to the install prompt: ${outcome}`);
+        
+        // We've used the prompt, and can't use it again
+        deferredPrompt = null;
+        
+        // Hide the install prompt
+        installPrompt.style.display = 'none';
+        
+        // If user accepted, we can track that
+        if (outcome === 'accepted') {
+            localStorage.setItem('asf_install_accepted', 'true');
+        }
+    });
+}
+
+// Handle close button
+if (closeInstallPrompt) {
+    closeInstallPrompt.addEventListener('click', () => {
+        installPrompt.style.display = 'none';
+        // Remember that user dismissed it
+        localStorage.setItem('asf_install_prompt_dismissed', Date.now().toString());
+    });
+}
+
+// Handle later button
+if (installLater) {
+    installLater.addEventListener('click', () => {
+        installPrompt.style.display = 'none';
+        // Remember that user dismissed it
+        localStorage.setItem('asf_install_prompt_dismissed', Date.now().toString());
+    });
+}
+
+// Listen for app installed event
+window.addEventListener('appinstalled', (evt) => {
+    console.log('ASF FOBIS was installed successfully');
+    // Hide the install prompt
+    if (installPrompt) {
+        installPrompt.style.display = 'none';
+    }
+    // Clear the deferredPrompt
+    deferredPrompt = null;
+    // Mark as installed
+    localStorage.setItem('asf_installed', 'true');
+});
 
 // Register service worker
 if ('serviceWorker' in navigator) {
