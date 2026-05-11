@@ -1,3 +1,4 @@
+<!-- index.html - Updated with Firebase -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,6 +17,11 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="ASF FOBIS">
     <link rel="apple-touch-icon" href="asflogo.jpg">
+    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
     
     <!-- CSS -->
     <link rel="stylesheet" href="style.css">
@@ -38,6 +44,7 @@
                     <span class="feature">📱 Works offline</span>
                     <span class="feature">🚀 Fast access</span>
                     <span class="feature">📚 Study anywhere</span>
+                    <span class="feature">☁️ Cloud backup</span>
                 </div>
                 <button class="install-button" id="installApp">Install App</button>
                 <button class="install-later" id="installLater">Maybe later</button>
