@@ -1,72 +1,47 @@
-<!-- index.html - Updated with Firebase -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASF FOBIS · Foundational Bible Study</title>
+    <meta name="description" content="Complete foundational Bible study course with AI assistant">
     
-    <!-- offline + cache control -->
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    
-    <!-- PWA manifest -->
+    <!-- PWA -->
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="ASF FOBIS">
     <link rel="apple-touch-icon" href="asflogo.jpg">
     
     <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     
-    <!-- CSS -->
+    <!-- Google Identity Services for Sign In -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="app" id="app"></div>
-
-    <!-- Install PWA Prompt -->
-    <div class="install-prompt" id="installPrompt" style="display: none;">
-        <div class="install-prompt-content">
-            <div class="install-prompt-header">
-                <img src="asflogo.jpg" alt="ASF FOBIS" class="install-logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                <div class="install-logo-fallback" style="display: none;">ASF</div>
-                <h3>Install ASF FOBIS</h3>
-                <button class="install-close" id="closeInstallPrompt">&times;</button>
-            </div>
-            <div class="install-prompt-body">
-                <p>Install this app on your device for offline access and a better experience!</p>
-                <div class="install-features">
-                    <span class="feature">📱 Works offline</span>
-                    <span class="feature">🚀 Fast access</span>
-                    <span class="feature">📚 Study anywhere</span>
-                    <span class="feature">☁️ Cloud backup</span>
-                </div>
-                <button class="install-button" id="installApp">Install App</button>
-                <button class="install-later" id="installLater">Maybe later</button>
-            </div>
+    <div id="app"></div>
+    
+    <!-- AI Chat Popup -->
+    <div id="aiChat" class="ai-chat hidden">
+        <div class="ai-chat-header">
+            <h3>🤖 Ask about this study</h3>
+            <button id="closeAiChat">&times;</button>
+        </div>
+        <div class="ai-chat-messages" id="aiMessages">
+            <div class="message bot">Hi! Ask me anything about this Bible study topic.</div>
+        </div>
+        <div class="ai-chat-input">
+            <input type="text" id="aiInput" placeholder="Ask a question...">
+            <button id="aiSend">Send</button>
         </div>
     </div>
-
-    <!-- Bible Popup Modal -->
-    <div class="bible-popup" id="biblePopup">
-        <div class="bible-popup-content">
-            <div class="bible-popup-header">
-                <h3 id="popupReference">Loading...</h3>
-                <button class="close-popup" id="closePopup">&times;</button>
-            </div>
-            <div class="bible-popup-body" id="popupText"></div>
-        </div>
-    </div>
-
-    <!-- JavaScript Modules -->
-    <script src="bible-data.js"></script>
-    <script src="studies-data.js"></script>
-    <script src="quiz-data.js"></script>
-    <script src="app.js"></script>
+    
+    <button id="openAiChat" class="ai-fab">💬</button>
+    
+    <script type="module" src="app.js"></script>
 </body>
 </html>

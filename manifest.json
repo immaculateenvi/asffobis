@@ -1,24 +1,21 @@
 {
   "name": "ASF FOBIS - Foundational Bible Study",
   "short_name": "ASF FOBIS",
-  "description": "Complete foundational Bible study course by ASF FUTA. Works offline, syncs progress to cloud.",
+  "description": "Complete Bible study course with AI assistant",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#8b1e1e",
   "theme_color": "#8b1e1e",
-  "orientation": "portrait",
   "icons": [
     {
       "src": "asflogo.jpg",
       "sizes": "192x192",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
+      "type": "image/jpeg"
     },
     {
       "src": "asflogo.jpg",
       "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
+      "type": "image/jpeg"
     }
   ]
 }
