@@ -1,5 +1,5 @@
 // ===== firebase-config.js =====
-// CREATE THIS FILE LOCALLY - DO NOT UPLOAD TO GITHUB!
+// DO NOT UPLOAD TO GITHUB if you have sensitive keys!
 
 const firebaseConfig = {
     apiKey: "AIzaSyB_wmql7oR8s-C3q3maVw8BHkgq3G6Hp3g",

@@ -15,18 +15,22 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     
-    <!-- YOUR CONFIG FILE - Create this locally! -->
+    <!-- Firebase config (MUST come first) -->
     <script src="firebase-config.js"></script>
     
-    <!-- App files -->
+    <!-- App data files -->
     <script src="bible-data.js"></script>
     <script src="studies-data.js"></script>
     <script src="quiz-data.js"></script>
+    
+    <!-- Main app (DOES NOT re-initialize Firebase) -->
     <script src="app.js"></script>
     
     <script>
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/service-worker.js');
+            navigator.serviceWorker.register('/service-worker.js').catch(err => {
+                console.log('Service worker registration failed:', err);
+            });
         }
     </script>
 </body>

@@ -1,8 +1,7 @@
-
-// ========== INITIALIZE FIREBASE ==========
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db = firebase.firestore();
+// ========== FIREBASE (already initialized in firebase-config.js) ==========
+// These are already declared globally in firebase-config.js
+// const auth = firebase.auth();
+// const db = firebase.firestore();
 
 // ========== APP STATE ==========
 let currentUser = null;
