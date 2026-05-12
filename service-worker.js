@@ -1,4 +1,4 @@
-const CACHE_NAME = 'asf-fobis-v2';
+const CACHE_NAME = 'asf-fobis-v3'; // Updated version
 const urlsToCache = [
     '/',
     '/index.html',
@@ -7,7 +7,9 @@ const urlsToCache = [
     '/manifest.json',
     '/bible-data.js',
     '/studies-data.js',
-    '/quiz-data.js'
+    '/quiz-data.js',
+    '/bible-references.js',
+    '/asflogo.jpg'
 ];
 
 self.addEventListener('install', event => {
@@ -25,23 +27,28 @@ self.addEventListener('fetch', event => {
     event.respondWith(
         caches.match(event.request)
             .then(response => {
-                // Return cached version if available
                 if (response) {
                     return response;
                 }
-                // Otherwise fetch from network
                 return fetch(event.request).then(response => {
-                    // Don't cache cross-origin requests
                     if (!response || response.status !== 200 || response.type !== 'basic') {
                         return response;
                     }
-                    // Cache the fetched response
                     const responseToCache = response.clone();
                     caches.open(CACHE_NAME)
                         .then(cache => {
                             cache.put(event.request, responseToCache);
                         });
                     return response;
+                }).catch(() => {
+                    // Return offline fallback for HTML pages
+                    if (event.request.headers.get('accept').includes('text/html')) {
+                        return caches.match('/index.html');
+                    }
+                    return new Response('Offline - content not available', {
+                        status: 503,
+                        statusText: 'Service Unavailable'
+                    });
                 });
             })
     );
@@ -55,6 +62,7 @@ self.addEventListener('activate', event => {
             );
         }).then(() => {
             console.log('Service Worker activated and old caches cleared');
+            return self.clients.claim();
         })
     );
 });

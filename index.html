@@ -6,32 +6,78 @@
     <title>ASF FOBIS · Foundational Bible Study</title>
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/jpeg" href="asflogo.jpg">
+    <link rel="apple-touch-icon" href="asflogo.jpg">
 </head>
 <body>
     <div id="app"></div>
+    
+    <!-- Offline notification -->
+    <div id="offlineToast" class="offline-toast hidden">⚠️ You're offline. Content may be limited.</div>
+    
+    <!-- Update notification -->
+    <div id="updateToast" class="update-toast hidden">
+        New version available! 
+        <button id="updateBtn">Update Now</button>
+    </div>
     
     <!-- Firebase libraries -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     
-    <!-- Firebase config (MUST come first) -->
+    <!-- Google Gemini AI -->
+    <script src="https://cdn.jsdelivr.net/npm/@google/generative-ai@0.1.3/dist/index.min.js"></script>
+    
+    <!-- Firebase config -->
     <script src="firebase-config.js"></script>
     
     <!-- App data files -->
+    <script src="bible-references.js"></script>
     <script src="bible-data.js"></script>
     <script src="studies-data.js"></script>
     <script src="quiz-data.js"></script>
     
-    <!-- Main app (DOES NOT re-initialize Firebase) -->
+    <!-- Main app -->
     <script src="app.js"></script>
     
     <script>
+        // Version check and service worker
+        const APP_VERSION = '3.0.0';
+        localStorage.setItem('asf_app_version', APP_VERSION);
+        
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/service-worker.js').catch(err => {
+            navigator.serviceWorker.register('/service-worker.js').then(reg => {
+                console.log('Service Worker registered');
+                
+                // Check for updates
+                reg.addEventListener('updatefound', () => {
+                    const newWorker = reg.installing;
+                    newWorker.addEventListener('statechange', () => {
+                        if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                            document.getElementById('updateToast')?.classList.remove('hidden');
+                        }
+                    });
+                });
+            }).catch(err => {
                 console.log('Service worker registration failed:', err);
             });
         }
+        
+        // Online/offline detection
+        window.addEventListener('online', () => {
+            document.getElementById('offlineToast')?.classList.add('hidden');
+        });
+        
+        window.addEventListener('offline', () => {
+            const toast = document.getElementById('offlineToast');
+            if (toast) toast.classList.remove('hidden');
+        });
+        
+        // Update button handler
+        document.getElementById('updateBtn')?.addEventListener('click', () => {
+            window.location.reload();
+        });
     </script>
 </body>
 </html>
