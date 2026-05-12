@@ -20,7 +20,6 @@ body.dark {
     color: #f0eae2;
 }
 
-/* Auth Screen */
 .auth-container {
     min-height: 100vh;
     display: flex;
@@ -44,15 +43,10 @@ body.dark .auth-card {
     background: #1e1e1e;
 }
 
-.auth-logo img {
-    width: 80px;
-    border-radius: 20px;
-    margin-bottom: 16px;
-}
-
 .auth-logo h1 {
     color: var(--oxblood);
     font-size: 28px;
+    margin-bottom: 8px;
 }
 
 .auth-tabs {
@@ -84,7 +78,6 @@ body.dark .auth-card {
 
 .auth-form.active {
     display: block;
-    animation: fadeIn 0.3s;
 }
 
 .auth-input {
@@ -118,10 +111,6 @@ body.dark .auth-card {
     border-radius: 12px;
     font-size: 16px;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
 }
 
 .guest-info {
@@ -129,7 +118,6 @@ body.dark .auth-card {
     margin-bottom: 20px;
 }
 
-/* Main App Layout */
 .app-header {
     background: linear-gradient(135deg, var(--oxblood), var(--oxblood-dark));
     color: white;
@@ -138,7 +126,6 @@ body.dark .auth-card {
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
 }
 
 .logo-container {
@@ -151,6 +138,8 @@ body.dark .auth-card {
     width: 48px;
     height: 48px;
     border-radius: 12px;
+    background: white;
+    object-fit: contain;
 }
 
 .user-info {
@@ -185,7 +174,6 @@ body.dark .auth-card {
     font-size: 20px;
 }
 
-/* Main Area */
 .main-area {
     display: flex;
     min-height: calc(100vh - 150px);
@@ -218,6 +206,7 @@ body.dark .sidebar {
     color: #666;
     border-radius: 24px;
     font-weight: 600;
+    cursor: pointer;
 }
 
 .nav-link.active {
@@ -250,19 +239,16 @@ body.dark .sidebar {
     color: inherit;
     border-radius: 12px;
     margin: 4px 0;
+    cursor: pointer;
 }
 
 .chapter-link.unlocked:hover {
     background: #f0f0f0;
 }
 
-body.dark .chapter-link.unlocked:hover {
-    background: #2a2a2a;
-}
-
 .chapter-link.locked {
     opacity: 0.4;
-    pointer-events: none;
+    cursor: not-allowed;
 }
 
 .chapter-number {
@@ -291,10 +277,8 @@ body.dark .chapter-link.unlocked:hover {
 
 .page.active {
     display: block;
-    animation: fadeIn 0.3s;
 }
 
-/* Chapter View */
 .chapter-view {
     display: none;
 }
@@ -314,14 +298,12 @@ body.dark .chapter-link.unlocked:hover {
     border-radius: 16px;
     padding: 24px;
     line-height: 1.8;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 
 body.dark .chapter-content {
     background: #252525;
 }
 
-/* Quiz */
 .quiz-toggle-btn {
     width: 100%;
     padding: 16px;
@@ -340,6 +322,7 @@ body.dark .chapter-content {
     border-radius: 16px;
     padding: 24px;
     margin-top: 16px;
+    display: none;
 }
 
 body.dark .quiz-hidden {
@@ -355,10 +338,6 @@ body.dark .quiz-hidden {
     display: block;
     margin: 8px 0 8px 16px;
     cursor: pointer;
-}
-
-.quiz-option input {
-    margin-right: 8px;
 }
 
 .quiz-submit {
@@ -391,7 +370,6 @@ body.dark .quiz-hidden {
     color: white;
 }
 
-/* Progress Page */
 .progress-stats {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -404,8 +382,6 @@ body.dark .quiz-hidden {
     padding: 20px;
     border-radius: 16px;
     text-align: center;
-    font-size: 18px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 
 body.dark .stat-card {
@@ -423,6 +399,7 @@ body.dark .stat-card {
 .progress-fill {
     background: var(--oxblood);
     height: 100%;
+    width: 0%;
     transition: width 0.3s;
 }
 
@@ -449,18 +426,13 @@ body.dark .assessment-list {
     font-weight: bold;
 }
 
-.status-pending {
-    color: #999;
-}
-
-/* Bible Page */
-.bible-search {
+.bible-search, .book-selector {
     display: flex;
     gap: 8px;
     margin: 20px 0;
 }
 
-.bible-search input {
+.bible-search input, .book-selector input, .book-selector select {
     flex: 1;
     padding: 12px;
     border: 1px solid #ddd;
@@ -476,19 +448,6 @@ body.dark .assessment-list {
     cursor: pointer;
 }
 
-.book-selector {
-    display: flex;
-    gap: 8px;
-    margin: 16px 0;
-}
-
-.book-selector select, .book-selector input {
-    padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    flex: 1;
-}
-
 .bible-content {
     background: white;
     border-radius: 16px;
@@ -501,7 +460,6 @@ body.dark .bible-content {
     background: #252525;
 }
 
-/* AI Chat */
 .ai-fab {
     position: fixed;
     bottom: 80px;
@@ -550,14 +508,6 @@ body.dark .ai-chat {
     border-radius: 16px 16px 0 0;
 }
 
-.ai-chat-header button {
-    background: none;
-    border: none;
-    color: white;
-    font-size: 24px;
-    cursor: pointer;
-}
-
 .ai-chat-messages {
     height: 300px;
     overflow-y: auto;
@@ -580,11 +530,6 @@ body.dark .ai-chat {
 .message.bot {
     background: #f0f0f0;
     color: #333;
-}
-
-body.dark .message.bot {
-    background: #2a2a2a;
-    color: #eee;
 }
 
 .ai-chat-input {
@@ -623,11 +568,6 @@ body.dark footer {
     border-color: #333;
 }
 
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
 @media (max-width: 768px) {
     .main-area {
         flex-direction: column;
@@ -638,8 +578,5 @@ body.dark footer {
     }
     .content-panel {
         padding: 16px;
-    }
-    .chapter-title {
-        font-size: 22px;
     }
 }

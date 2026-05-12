@@ -4,28 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASF FOBIS · Foundational Bible Study</title>
-    <meta name="description" content="Complete foundational Bible study course with AI assistant">
-    
-    <!-- PWA -->
-    <link rel="manifest" href="manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="asflogo.jpg">
-    
-    <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-    
-    <!-- Google Identity Services for Sign In -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div id="app"></div>
     
-    <!-- AI Chat Popup -->
     <div id="aiChat" class="ai-chat hidden">
         <div class="ai-chat-header">
             <h3>🤖 Ask about this study</h3>
@@ -42,6 +25,12 @@
     
     <button id="openAiChat" class="ai-fab">💬</button>
     
-    <script type="module" src="app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="bible-data.js"></script>
+    <script src="studies-data.js"></script>
+    <script src="quiz-data.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>

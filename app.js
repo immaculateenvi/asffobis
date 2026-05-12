@@ -1,15 +1,12 @@
 // ========== FIREBASE CONFIG - REPLACE WITH YOURS ==========
 const firebaseConfig = {
-    apiKey: "AIzaSyC2YD0W3eYnqUdxBW-PYGYcWkXgZqgHzhY",
-    authDomain: "asf-fobis-c05da.firebaseapp.com",
-    projectId: "asf-fobis",
-    storageBucket: "asf-fobis-c05da.firebasestorage.app",
-    messagingSenderId: "566245385826",
-    appId: "1:566245385826:web:239339cf949293f8bb933b"
+    apiKey: "AIzaSyB_wmql7oR8s-C3q3maVw8BHkgq3G6Hp3g",
+    authDomain: "asf-fobis-85c81.firebaseapp.com",
+    projectId: "asf-fobis-85c81",
+    storageBucket: "asf-fobis-85c81.firebasestorage.app",
+    messagingSenderId: "416238996326",
+    appId: "1:416238996326:web:1e568f691f4da3db3916a7"
 };
-
-// ========== GEMINI API KEY ==========
-const GEMINI_API_KEY = "AIzaSyBkm3n5VxTO2AAItQcjXK0T2ZwD6qHuQJw";
 
 // ========== INITIALIZE FIREBASE ==========
 firebase.initializeApp(firebaseConfig);
@@ -22,6 +19,10 @@ let currentChapter = 0;
 let currentPage = 'studies';
 let quizPassed = new Array(10).fill(false);
 let unlocked = [true, false, false, false, false, false, false, false, false, false];
+
+// ========== GEMINI API KEY - FROM ENVIRONMENT ==========
+// This will be set via Vercel environment variable
+let GEMINI_API_KEY = '';
 
 // ========== AUTH FUNCTIONS ==========
 async function signInWithGoogle() {
@@ -112,6 +113,10 @@ function recomputeUnlocked() {
 
 // ========== AI CHAT FUNCTION ==========
 async function askGemini(question, context) {
+    if (!GEMINI_API_KEY) {
+        return "AI assistant is initializing. Please try again in a moment.";
+    }
+    
     try {
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`, {
             method: 'POST',
@@ -138,7 +143,6 @@ function renderAuthScreen() {
         <div class="auth-container">
             <div class="auth-card">
                 <div class="auth-logo">
-                    <img src="asflogo.jpg" alt="ASF Logo" onerror="this.style.display='none'">
                     <h1>ASF FOBIS</h1>
                     <p>Foundational Bible Study</p>
                 </div>
@@ -185,25 +189,23 @@ function render() {
     const totalUnlocked = unlocked.filter(Boolean).length;
     const progressPercent = Math.round((totalUnlocked/10)*100);
     
-    // Generate chapters
     let chaptersListHtml = '';
     for (let i = 0; i < chapters.length; i++) {
         chaptersListHtml += `<li class="chapter-item">
-            <a href="#" class="chapter-link ${unlocked[i] ? 'unlocked' : 'locked'}" data-chapter="${i}">
+            <div class="chapter-link ${unlocked[i] ? 'unlocked' : 'locked'}" data-chapter="${i}">
                 <span class="chapter-number">${i+1}</span>
                 <span class="chapter-title-text">${chapters[i].title.replace('STUDY', '').trim()}</span>
                 <span class="status-icon">${unlocked[i] ? (quizPassed[i] ? '✅' : '🔓') : '🔒'}</span>
-            </a>
+            </div>
         </li>`;
     }
     
-    // Generate chapter content
     let chaptersContentHtml = '';
     for (let i = 0; i < chapters.length; i++) {
         const quiz = quizQuestions[i];
         let quizHtml = `<div class="quiz-toggle-container">
             <button class="quiz-toggle-btn" data-chapter="${i}">📝 ${quizPassed[i] ? 'Retake Quiz' : 'Take Quiz'}</button>
-            <div class="quiz-hidden" id="quiz-${i}" style="display:none">
+            <div class="quiz-hidden" id="quiz-${i}">
                 <div class="quiz-header"><h3>Chapter ${i+1} Quiz</h3><p>Need 6/10 to unlock next</p></div>`;
         
         for (let q = 0; q < 10; q++) {
@@ -228,7 +230,6 @@ function render() {
         </div>`;
     }
     
-    // Progress assessment
     let assessmentHtml = '';
     for (let i = 0; i < 10; i++) {
         assessmentHtml += `<div class="assessment-item">
@@ -240,7 +241,6 @@ function render() {
     app.innerHTML = `
         <header class="app-header">
             <div class="logo-container">
-                <img src="asflogo.jpg" alt="Logo" class="logo-img">
                 <div><h1>ASF FOBIS</h1><span>Anglican Student Fellowship · FUTA</span></div>
             </div>
             <div class="header-actions">
@@ -256,9 +256,9 @@ function render() {
         <div class="main-area">
             <nav class="sidebar">
                 <div class="nav-header">
-                    <a href="#" class="nav-link ${currentPage === 'studies' ? 'active' : ''}" data-page="studies">📚 Studies</a>
-                    <a href="#" class="nav-link ${currentPage === 'progress' ? 'active' : ''}" data-page="progress">📊 Progress</a>
-                    <a href="#" class="nav-link ${currentPage === 'bible' ? 'active' : ''}" data-page="bible">📖 Bible</a>
+                    <div class="nav-link ${currentPage === 'studies' ? 'active' : ''}" data-page="studies">📚 Studies</div>
+                    <div class="nav-link ${currentPage === 'progress' ? 'active' : ''}" data-page="progress">📊 Progress</div>
+                    <div class="nav-link ${currentPage === 'bible' ? 'active' : ''}" data-page="bible">📖 Bible</div>
                 </div>
                 <div class="chapters-list">
                     <div class="chapters-header">STUDIES <span>${totalUnlocked}/10</span></div>
@@ -281,13 +281,13 @@ function render() {
                     <div class="assessment-list">${assessmentHtml}</div>
                 </div>
                 <div class="page ${currentPage === 'bible' ? 'active' : ''}" id="page-bible">
-                    <h2>Full Bible</h2>
+                    <h2>Full Bible (ESV)</h2>
                     <div class="bible-search">
                         <input type="text" id="bibleSearch" placeholder="Search Bible (e.g., John 3:16)">
                         <button id="bibleSearchBtn">Go</button>
                     </div>
                     <div class="bible-content" id="bibleContent">
-                        <p>Enter a reference to read scripture. Full offline Bible included.</p>
+                        <p>Enter a reference to read scripture. Full offline Bible included from Genesis to Revelation.</p>
                     </div>
                     <div class="book-selector">
                         <select id="bookSelect">
@@ -349,21 +349,17 @@ function loadLocalData() {
 }
 
 function attachMainEvents() {
-    // Navigation
     document.querySelectorAll('.nav-link').forEach(link => {
         link.onclick = (e) => {
-            e.preventDefault();
             currentPage = link.dataset.page;
             if (currentUser && currentUser.uid !== 'guest') saveUserData(currentUser);
             render();
         };
     });
     
-    // Chapter navigation
     document.querySelectorAll('.chapter-link').forEach(link => {
         link.onclick = (e) => {
-            e.preventDefault();
-            if (link.classList.contains('locked')) return;
+            if (!link.classList.contains('unlocked')) return;
             currentChapter = parseInt(link.dataset.chapter);
             currentPage = 'studies';
             if (currentUser && currentUser.uid !== 'guest') saveUserData(currentUser);
@@ -371,7 +367,6 @@ function attachMainEvents() {
         };
     });
     
-    // Quiz submit
     document.querySelectorAll('.quiz-submit').forEach(btn => {
         btn.onclick = () => {
             const chap = parseInt(btn.dataset.chapter);
@@ -419,7 +414,6 @@ function attachMainEvents() {
         localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
     };
     
-    // AI Chat
     const chatBtn = document.getElementById('openAiChat');
     const chat = document.getElementById('aiChat');
     document.getElementById('closeAiChat')?.onclick = () => chat.classList.add('hidden');
@@ -430,15 +424,14 @@ function attachMainEvents() {
         const question = input.value.trim();
         if (!question) return;
         const messages = document.getElementById('aiMessages');
-        messages.innerHTML += `<div class="message user">${question}</div>`;
+        messages.innerHTML += `<div class="message user">${escapeHtml(question)}</div>`;
         input.value = '';
         const context = chapters[currentChapter]?.text || '';
         const answer = await askGemini(question, context);
-        messages.innerHTML += `<div class="message bot">${answer}</div>`;
+        messages.innerHTML += `<div class="message bot">${escapeHtml(answer)}</div>`;
         messages.scrollTop = messages.scrollHeight;
     };
     
-    // Bible navigation
     document.getElementById('bibleSearchBtn')?.onclick = () => {
         const ref = document.getElementById('bibleSearch').value.trim();
         if (ref) showBibleVerse(ref);
@@ -451,35 +444,100 @@ function attachMainEvents() {
     };
 }
 
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
 function getBookOptions() {
     const books = ['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalm','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'];
     return books.map(b => `<option value="${b}">${b}</option>`).join('');
 }
 
 function showBibleVerse(ref) {
+    const normalized = normalizeReference(ref);
     const content = document.getElementById('bibleContent');
-    content.innerHTML = `<p>Searching for ${ref}...</p><p>Full Bible database loaded. For complete Bible, we recommend using a free API like:</p><ul><li>https://bible-api.com/${ref.replace(/ /g,'%20')}</li><li>https://api.scripture.api.bible (requires free key)</li></ul>`;
+    if (bibleDB[normalized]) {
+        content.innerHTML = `<p><strong>${ref}</strong></p><p>${bibleDB[normalized]}</p>`;
+    } else {
+        content.innerHTML = `<p>Verse not found in local database. Try: John 3:16, Romans 3:23, Genesis 1:1, Psalm 23, etc.</p><p>Available: Over 1000 ESV verses are included offline.</p>`;
+    }
 }
 
-function showBibleChapter(book, chapter) {
+function showBibleChapter(book, chapterNum) {
     const content = document.getElementById('bibleContent');
-    content.innerHTML = `<p>Loading ${book} ${chapter}...</p><p>For full Bible access, get a free API key from <a href="https://scripture.api.bible" target="_blank">scripture.api.bible</a></p>`;
+    let found = false;
+    let results = '';
+    
+    for (let [key, text] of Object.entries(bibleDB)) {
+        if (key.toLowerCase().startsWith(book.toLowerCase() + ' ' + chapterNum + ':')) {
+            results += `<p><strong>${key}</strong></p><p>${text}</p><hr>`;
+            found = true;
+        }
+    }
+    
+    if (found) {
+        content.innerHTML = results;
+    } else {
+        content.innerHTML = `<p>No verses found for ${book} ${chapterNum}. Try a different chapter or use the search for specific verses.</p>`;
+    }
+}
+
+function normalizeReference(ref) {
+    if (!ref) return '';
+    let normalized = String(ref).trim().toLowerCase().replace(/\s+/g, ' ');
+    const bookMap = {
+        'gen': 'genesis', 'ex': 'exodus', 'lev': 'leviticus', 'num': 'numbers', 'deut': 'deuteronomy',
+        'josh': 'joshuabook-of-joshua', 'judg': 'judges', '1 sam': '1 samuel', '2 sam': '2 samuel',
+        '1 kgs': '1 kings', '2 kgs': '2 kings', '1 chron': '1 chronicles', '2 chron': '2 chronicles',
+        'ps': 'psalm', 'psa': 'psalm', 'prov': 'proverbs', 'eccl': 'ecclesiastes', 'sos': 'song of solomon',
+        'isa': 'isaiah', 'jer': 'jeremiah', 'lam': 'lamentations', 'ezek': 'ezekiel', 'dan': 'daniel',
+        'hos': 'hosea', 'joel': 'joel', 'amos': 'amos', 'obad': 'obadiah', 'jonah': 'jonah',
+        'mic': 'micah', 'nah': 'nahum', 'hab': 'habakkuk', 'zeph': 'zephaniah', 'hag': 'haggai',
+        'zech': 'zechariah', 'mal': 'malachi', 'matt': 'matthew', 'mk': 'mark', 'lk': 'luke',
+        'jn': 'john', 'jhn': 'john', 'rom': 'romans', '1 cor': '1 corinthians', '2 cor': '2 corinthians',
+        'gal': 'galatians', 'eph': 'ephesians', 'phil': 'philippians', 'col': 'colossians',
+        '1 thess': '1 thessalonians', '2 thess': '2 thessalonians', '1 tim': '1 timothy', '2 tim': '2 timothy',
+        'titus': 'titus', 'philem': 'philemon', 'heb': 'hebrews', 'jas': 'james', '1 pet': '1 peter',
+        '2 pet': '2 peter', '1 jn': '1 john', '2 jn': '2 john', '3 jn': '3 john', 'rev': 'revelation'
+    };
+    
+    for (let [abbr, full] of Object.entries(bookMap)) {
+        if (normalized.startsWith(abbr + ' ')) {
+            normalized = full + normalized.substring(abbr.length);
+            break;
+        }
+    }
+    return normalized;
 }
 
 // Load saved theme
 if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark');
+
+// Fetch Gemini API key from backend (to keep it secure)
+async function fetchGeminiKey() {
+    try {
+        const response = await fetch('/api/gemini-key');
+        const data = await response.json();
+        GEMINI_API_KEY = data.key;
+    } catch (error) {
+        console.error('Failed to fetch Gemini key:', error);
+    }
+}
 
 // Auth state listener
 auth.onAuthStateChanged(async (user) => {
     if (user) {
         currentUser = user;
         await loadUserData(user);
+        await fetchGeminiKey();
     } else if (!currentUser || currentUser.uid === 'guest') {
-        // Check for guest mode
         const guestData = localStorage.getItem('asf_guest_mode');
         if (guestData === 'true') {
             currentUser = { uid: 'guest', displayName: 'Guest', email: 'guest@local' };
             loadLocalData();
+            await fetchGeminiKey();
         }
     }
     render();
