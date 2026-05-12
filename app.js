@@ -24,19 +24,19 @@ async function initGemini() {
             return;
         }
         
-        // FIXED: Proper way to initialize Gemini
+        // Fix: The library exports a class, not an object with GoogleGenerativeAI property
         const GoogleGenerativeAI = window.google.generativeai.GoogleGenerativeAI;
         genAI = new GoogleGenerativeAI(API_KEY);
-        console.log('Gemini AI initialized successfully!');
+        console.log('Gemini AI initialized successfully');
         
         // Test the connection
         try {
             const model = genAI.getGenerativeModel({ model: "gemini-pro" });
-            const testResult = await model.generateContent("Hello");
+            const testResult = await model.generateContent("Say 'AI is ready'");
             const testResponse = await testResult.response;
-            console.log('Gemini test successful:', testResponse.text());
+            console.log('Gemini test response:', testResponse.text());
         } catch (testError) {
-            console.warn('Gemini test error:', testError);
+            console.warn('Gemini test failed but initialization succeeded:', testError);
         }
         
     } catch (error) {
@@ -44,74 +44,101 @@ async function initGemini() {
     }
 }
 
-// Send message to Gemini AI - NOW SUPPORTS ANY QUESTION!
+// Send message to Gemini AI
 async function sendToGemini(message) {
-    // Try to initialize if not already
     if (!genAI) {
         await initGemini();
         if (!genAI) {
-            return "I'm having trouble connecting to the AI. Please check your internet connection and try again. In the meantime, you can browse the Bible and study materials offline!";
+            console.log('Using fallback responses');
+            return getSimpleResponse(message);
         }
     }
     
     try {
-        // Get current chapter context
-        let chapterContext = '';
+        // Get current chapter title safely
+        let chapterTitle = 'General';
         if (typeof chapters !== 'undefined' && chapters[currentChapter]) {
-            chapterContext = `The user is currently on ${chapters[currentChapter].title}. `;
+            chapterTitle = chapters[currentChapter].title || 'General';
         }
         
         const model = genAI.getGenerativeModel({ model: "gemini-pro" });
         
-        const prompt = `You are a friendly, encouraging Bible study assistant for ASF FOBIS (Anglican Student Fellowship, Federal University of Technology Akure, Nigeria).
+        const prompt = `You are a Bible study assistant for ASF FOBIS (Anglican Student Fellowship, Federal University of Technology Akure). 
 
 IMPORTANT RULES:
-1. Be warm, friendly, and conversational like a caring mentor
-2. Give detailed, helpful answers - don't be too brief unless the question is simple
-3. Use the ESV Bible translation when citing verses
-4. Be practical for Nigerian university students
-5. If asked about non-faith topics, gently redirect to faith discussions
-6. You can answer ANY question about:
-   - Bible verses and their meanings
-   - Christian theology and doctrine
-   - Practical Christian living
-   - Prayer, worship, and spiritual growth
-   - The 10 study chapters (Salvation, Holy Spirit, etc.)
-   - Church history and Christian figures
-   - Comparisons between Christianity and other views
-   - Personal advice from a biblical perspective
+1. Keep answers CONCISE (maximum 3-4 sentences for most questions)
+2. Be practical for university students in Nigeria
+3. Use ESV Bible translation
+4. If asked about non-faith topics, politely redirect to faith discussions
+5. Be encouraging and warm
 
 STUDY CONTEXT:
-${chapterContext}
-The 10 foundational studies cover: Salvation, Assurance of Salvation, New Birth, Burning the Bridge, Personal Walk with God, Fellowship, The Holy Spirit, Soul Winning, Kingdom Finances, and Christian Stewardship.
+Current chapter: ${currentChapter + 1} - ${chapterTitle}
+The 10 chapters cover: Salvation, Assurance of Salvation, New Birth, Burning the Bridge, Personal Walk with God, Fellowship, Holy Spirit, Soul Winning, Kingdom Finances, Stewardship.
 
-USER'S QUESTION: ${message}
+USER QUESTION: ${message}
 
-Provide a helpful, thoughtful, and encouraging answer. Be specific and practical. Use relevant Bible verses when appropriate. If you don't know something, admit it honestly rather than making things up.`;
+Provide a helpful, concise answer (3-4 sentences max unless the question requires more detail).`;
 
-        console.log('Sending to Gemini AI...');
+        console.log('Sending to Gemini...');
         const result = await model.generateContent(prompt);
         const response = await result.response;
         const text = response.text();
         
-        console.log('Gemini response received successfully!');
-        return text || "I'm here to help! What would you like to know about the Bible or your Christian walk?";
+        console.log('Gemini response received');
+        return text || "I'm here to help with your Bible study! What would you like to know?";
         
     } catch (error) {
-        console.error('Gemini error:', error);
+        console.error('Gemini error details:', error);
         
-        // More helpful error message
-        if (error.message && error.message.includes('API key')) {
-            return "⚠️ The AI service needs to be configured. Please contact the administrator to set up the Gemini API key. For now, you can still read the Bible and study materials!";
-        } else if (error.message && error.message.includes('network')) {
-            return "📡 Network issue detected. Please check your internet connection and try again. You can still read the Bible and your studies offline!";
-        }
-        
-        return "🙏 I'm having trouble connecting right now. Please try again in a moment. In the meantime, you can explore the Bible tab or continue your studies!";
+        // Fallback to simple responses
+        return getSimpleResponse(message);
     }
 }
 
-// ========== AUTH FUNCTIONS ==========
+// Simple offline responses (fallback when Gemini fails)
+function getSimpleResponse(message) {
+    const lowerMsg = message.toLowerCase();
+    
+    if (lowerMsg.includes('salvation') || lowerMsg.includes('saved')) {
+        return "🙏 Salvation is God's gift through faith in Jesus Christ. As Ephesians 2:8 says, 'For by grace you have been saved through faith.' Would you like to read John 3:16 about God's love? Check Study 1 in the Studies tab for more!";
+    }
+    else if (lowerMsg.includes('holy spirit') || lowerMsg.includes('holy ghost')) {
+        return "🕊️ The Holy Spirit is our Comforter and Guide (John 14:26). He helps us pray, teaches us God's Word, and produces fruit in our lives like love, joy, and peace (Galatians 5:22-23). Study 7 covers this in detail!";
+    }
+    else if (lowerMsg.includes('pray') || lowerMsg.includes('prayer')) {
+        return "📞 Prayer is our direct line to God! Jesus taught us to pray in Matthew 6:9-13. Talk to God honestly about everything - your worries, thanks, and needs. He loves hearing from you! Try starting each day with 5 minutes of prayer.";
+    }
+    else if (lowerMsg.includes('bible') || lowerMsg.includes('read') || lowerMsg.includes('scripture')) {
+        return "📖 The Bible is God's Word that guides us. Try starting with the Gospel of John to learn about Jesus, or Psalm 119 for verses about loving Scripture. Set aside 10-15 minutes daily to read and reflect. You can read any verse in the Bible tab!";
+    }
+    else if (lowerMsg.includes('sin') || lowerMsg.includes('sinned')) {
+        return "⚠️ We all sin (Romans 3:23), but God offers forgiveness! 1 John 1:9 says if we confess our sins, He is faithful to forgive us. Turn away from sin and toward God - He's always ready to welcome you back. Study 1 explains salvation from sin.";
+    }
+    else if (lowerMsg.includes('fellowship') || lowerMsg.includes('church') || lowerMsg.includes('together')) {
+        return "👥 Fellowship with other believers is essential! As Hebrews 10:25 says, don't give up meeting together. Join a Bible study, attend church, and build relationships that encourage your faith journey. Study 6 covers this topic!";
+    }
+    else if (lowerMsg.includes('faith') || lowerMsg.includes('believe')) {
+        return "✨ Faith is trusting in God even when we can't see the full picture. Hebrews 11:1 says 'faith is the assurance of things hoped for.' Start small - pray daily, read Scripture, and watch your faith grow!";
+    }
+    else if (lowerMsg.includes('love') || lowerMsg.includes('god loves')) {
+        return "💖 God's love for you is unconditional and everlasting! John 3:16 shows the greatest love - He gave His Son for us. Nothing can separate you from God's love (Romans 8:38-39). Let that sink in today!";
+    }
+    else if (lowerMsg.includes('worry') || lowerMsg.includes('anxious') || lowerMsg.includes('stress')) {
+        return "🌸 God cares about your worries! Philippians 4:6-7 says 'Do not be anxious about anything, but in everything by prayer... present your requests to God.' Give your worries to Him in prayer and experience His peace.";
+    }
+    else if (lowerMsg.includes('thank') || lowerMsg.includes('grateful') || lowerMsg.includes('blessing')) {
+        return "🙌 Gratitude changes everything! 1 Thessalonians 5:18 says 'give thanks in all circumstances.' Try keeping a gratitude journal - write 3 things you're thankful for each day. It'll transform your perspective!";
+    }
+    else if (lowerMsg.includes('help') || lowerMsg.includes('assist')) {
+        return "🤝 I'm here to help! You can ask me about:\n• Bible verses and their meanings\n• The 10 study chapters (Salvation, Holy Spirit, etc.)\n• Prayer and Christian living\n• How to grow in your faith\n\nWhat specific topic would you like to explore?";
+    }
+    else {
+        return "📚 Great question! For a detailed answer, check the Studies tab where we cover all 10 foundational topics:\n\n1. Salvation\n2. Assurance of Salvation\n3. New Birth\n4. Burning the Bridge\n5. Personal Walk with God\n6. Fellowship\n7. The Holy Spirit\n8. Soul Winning\n9. Kingdom Finances\n10. Christian Stewardship\n\nYou can also read the Bible in the Bible tab. Is there a specific chapter you'd like to discuss?";
+    }
+}
+
+// ========== AUTH FUNCTIONS (Login Only - No Sign Up) ==========
 async function signInWithGoogle() {
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
@@ -197,7 +224,7 @@ function loadLocalData() {
     recomputeUnlocked();
 }
 
-// ========== AUTH SCREEN RENDER ==========
+// ========== AUTH SCREEN RENDER (Login Only) ==========
 function renderAuthScreen() {
     return `
         <div class="auth-container">
@@ -296,15 +323,18 @@ function showBibleChapter(book, chapterNum) {
     }
 }
 
+// Show Bible references for current chapter
 function showChapterBibleReferences(chapterIndex) {
     const content = document.getElementById('chapterBibleRefs');
     if (!content) return;
     
+    // Safety check for getChapterReferences
     if (typeof getChapterReferences === 'undefined') {
         content.innerHTML = `<p>📖 Bible references will load shortly. Please refresh the page if this persists.</p>`;
         return;
     }
     
+    // Safety check for chapters
     if (typeof chapters === 'undefined') {
         content.innerHTML = `<p>📖 Loading study content... Please wait.</p>`;
         return;
@@ -324,10 +354,12 @@ function showChapterBibleReferences(chapterIndex) {
         html += `</ul>`;
         content.innerHTML = html;
         
+        // Attach read buttons
         document.querySelectorAll('.read-ref-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const ref = btn.dataset.ref;
                 showBibleVerse(ref);
+                // Switch to Bible tab to show the verse
                 currentPage = 'bible';
                 render();
             });
@@ -398,13 +430,13 @@ function attachAIEvents() {
             messagesDiv.appendChild(loadingMsg);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
             
-            // Get response from Gemini (supports ANY question!)
             let response;
             try {
+                // Try Gemini first
                 response = await sendToGemini(message);
             } catch (error) {
                 console.error('AI error:', error);
-                response = "🙏 I'm having trouble connecting right now. Please check your internet connection and try again.";
+                response = getSimpleResponse(message);
             }
             
             // Remove loading message
@@ -427,6 +459,12 @@ function attachAIEvents() {
     }
 }
 
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
 // ========== MAIN RENDER ==========
 function render() {
     if (!currentUser) {
@@ -435,6 +473,7 @@ function render() {
         return;
     }
     
+    // Safety check for required data
     if (typeof chapters === 'undefined' || !chapters) {
         document.getElementById('app').innerHTML = '<div style="text-align: center; padding: 50px;"><h2>Loading content...</h2><p>Please wait or refresh the page.</p></div>';
         return;
@@ -575,18 +614,16 @@ function render() {
                 <button id="closeAiChat" style="background: none; border: none; color: white; font-size: 20px; cursor: pointer;">✕</button>
             </div>
             <div class="ai-chat-messages" id="aiChatMessages">
-                <div class="message bot">👋 <strong>Welcome to your AI Bible Study Assistant!</strong><br><br>
-                I can answer ANY question you have about:<br><br>
-                • 📖 **Bible verses** - meaning, context, application<br>
-                • 🙏 **Christian theology** - salvation, Trinity, faith, grace<br>
-                • ✝️ **Practical living** - prayer, relationships, work, school<br>
-                • 📚 **Your 10 studies** - ask about any chapter!<br>
-                • 💡 **Tough questions** - doubts, hard passages, life challenges<br>
-                • 🌍 **Context for Nigerian students** - practical, relevant advice<br><br>
-                <em>Ask me anything! What would you like to know today?</em></div>
+                <div class="message bot">👋 <strong>Welcome to your Bible Study Assistant!</strong><br><br>
+                I can help you with:<br>
+                • 📖 Understanding Bible verses<br>
+                • 🙏 Questions about the 10 study chapters<br>
+                • ✝️ Christian faith and living<br>
+                • 💡 Practical application for students<br><br>
+                <em>Ask me anything about your Bible study!</em></div>
             </div>
             <div class="ai-chat-input">
-                <input type="text" id="aiChatInput" placeholder="Ask me anything about the Bible, faith, or your studies...">
+                <input type="text" id="aiChatInput" placeholder="Ask me anything about the Bible or your studies...">
                 <button id="sendAiMessage">Send</button>
             </div>
         </div>
@@ -597,8 +634,10 @@ function render() {
     attachMainEvents();
     attachAIEvents();
     
+    // Show the current chapter
     document.getElementById('chapter-' + currentChapter)?.classList.add('active');
     
+    // Update Bible references for current chapter if on studies page
     if (currentPage === 'studies') {
         setTimeout(() => {
             showChapterBibleReferences(currentChapter);
@@ -607,6 +646,7 @@ function render() {
 }
 
 function attachMainEvents() {
+    // Navigation
     document.querySelectorAll('.nav-link').forEach(link => {
         link.addEventListener('click', (e) => {
             currentPage = link.dataset.page;
@@ -615,6 +655,7 @@ function attachMainEvents() {
         });
     });
     
+    // Chapter selection
     document.querySelectorAll('.chapter-link').forEach(link => {
         link.addEventListener('click', (e) => {
             if (!link.classList.contains('unlocked')) {
@@ -628,6 +669,7 @@ function attachMainEvents() {
         });
     });
     
+    // Quiz submission
     document.querySelectorAll('.quiz-submit').forEach(btn => {
         btn.addEventListener('click', () => {
             const chap = parseInt(btn.dataset.chapter);
@@ -655,10 +697,13 @@ function attachMainEvents() {
             if (currentUser && currentUser.uid !== 'guest') saveUserData(currentUser);
             localStorage.setItem('asf_quizPassed', JSON.stringify(quizPassed));
             localStorage.setItem('asf_unlocked', JSON.stringify(unlocked));
+            
+            // Re-render to update UI
             setTimeout(() => render(), 500);
         });
     });
     
+    // Quiz toggle
     document.querySelectorAll('.quiz-toggle-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const quizDiv = document.getElementById(`quiz-${btn.dataset.chapter}`);
@@ -672,25 +717,30 @@ function attachMainEvents() {
         });
     });
     
+    // Sign out
     document.getElementById('signOutBtn')?.addEventListener('click', signOut);
     
+    // Theme toggle
     document.getElementById('themeToggle')?.addEventListener('click', () => {
         document.body.classList.toggle('dark');
         localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
     });
     
+    // Bible search
     document.getElementById('bibleSearchBtn')?.addEventListener('click', () => {
         const ref = document.getElementById('bibleSearch').value.trim();
         if (ref) showBibleVerse(ref);
         else alert('Enter a Bible reference (e.g., John 3:16)');
     });
     
+    // Bible read chapter
     document.getElementById('bibleReadBtn')?.addEventListener('click', () => {
         const book = document.getElementById('bookSelect').value;
         const chapter = document.getElementById('chapterSelect').value;
         if (book && chapter) showBibleChapter(book, chapter);
     });
     
+    // Enter key in Bible search
     document.getElementById('bibleSearch')?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             document.getElementById('bibleSearchBtn')?.click();
@@ -700,24 +750,30 @@ function attachMainEvents() {
 
 // ========== INITIALIZATION ==========
 
+// Load saved theme
 if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark');
 
+// Wait for data files to load before initializing
 document.addEventListener('DOMContentLoaded', () => {
     const checkDataLoaded = setInterval(() => {
         if (typeof chapters !== 'undefined' && typeof quizQuestions !== 'undefined') {
             clearInterval(checkDataLoaded);
             console.log('Data loaded successfully');
             
+            // Initialize local data for guest mode
             if (localStorage.getItem('asf_guest_mode') === 'true') {
                 currentUser = { uid: 'guest', displayName: 'Guest', email: 'guest@local' };
                 loadLocalData();
             }
             
+            // Initialize Gemini AI
             initGemini();
+            
             render();
         }
     }, 100);
     
+    // Timeout after 5 seconds to avoid infinite loop
     setTimeout(() => {
         clearInterval(checkDataLoaded);
         if (typeof chapters === 'undefined') {
@@ -727,6 +783,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 5000);
 });
 
+// Auth state listener
 auth.onAuthStateChanged(async (user) => {
     if (user) {
         currentUser = user;
@@ -740,17 +797,21 @@ auth.onAuthStateChanged(async (user) => {
             currentUser = null;
         }
     }
+    // Only render if data is loaded
     if (typeof chapters !== 'undefined') {
         render();
     }
 });
 
+// Online/Offline detection for better UX
 window.addEventListener('online', () => {
     const toast = document.getElementById('offlineToast');
     if (toast) toast.classList.add('hidden');
+    console.log('Back online');
 });
 
 window.addEventListener('offline', () => {
+    console.log('You are offline - using cached content');
     let toast = document.getElementById('offlineToast');
     if (!toast) {
         toast = document.createElement('div');
@@ -758,6 +819,9 @@ window.addEventListener('offline', () => {
         toast.className = 'offline-toast';
         toast.textContent = '⚠️ You are offline. Previously loaded content is still available.';
         document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.classList.add('hidden');
+        }, 3000);
     }
     toast.classList.remove('hidden');
     setTimeout(() => {
@@ -765,6 +829,7 @@ window.addEventListener('offline', () => {
     }, 4000);
 });
 
+// Service Worker update handling
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(registration => {
         registration.addEventListener('updatefound', () => {
