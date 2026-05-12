@@ -1,12 +1,3 @@
-// ========== FIREBASE CONFIG - REPLACE WITH YOURS ==========
-const firebaseConfig = {
-    apiKey: "AIzaSyB_wmql7oR8s-C3q3maVw8BHkgq3G6Hp3g",
-    authDomain: "asf-fobis-85c81.firebaseapp.com",
-    projectId: "asf-fobis-85c81",
-    storageBucket: "asf-fobis-85c81.firebasestorage.app",
-    messagingSenderId: "416238996326",
-    appId: "1:416238996326:web:1e568f691f4da3db3916a7"
-};
 
 // ========== INITIALIZE FIREBASE ==========
 firebase.initializeApp(firebaseConfig);
@@ -19,10 +10,6 @@ let currentChapter = 0;
 let currentPage = 'studies';
 let quizPassed = new Array(10).fill(false);
 let unlocked = [true, false, false, false, false, false, false, false, false, false];
-
-// ========== GEMINI API KEY - FROM ENVIRONMENT ==========
-// This will be set via Vercel environment variable
-let GEMINI_API_KEY = '';
 
 // ========== AUTH FUNCTIONS ==========
 async function signInWithGoogle() {
@@ -91,14 +78,20 @@ async function saveUserData(user) {
 }
 
 async function loadUserData(user) {
-    const doc = await db.collection('users').doc(user.uid).get();
-    if (doc.exists) {
-        const data = doc.data();
-        quizPassed = data.quizPassed || quizPassed;
-        unlocked = data.unlocked || unlocked;
-        currentChapter = data.currentChapter || 0;
-        currentPage = data.currentPage || 'studies';
-        recomputeUnlocked();
+    try {
+        const doc = await db.collection('users').doc(user.uid).get();
+        if (doc.exists) {
+            const data = doc.data();
+            quizPassed = data.quizPassed || quizPassed;
+            unlocked = data.unlocked || unlocked;
+            currentChapter = data.currentChapter || 0;
+            currentPage = data.currentPage || 'studies';
+            recomputeUnlocked();
+        }
+    } catch (error) {
+        console.error('Load user data error:', error);
+        // Fallback to localStorage
+        loadLocalData();
     }
     localStorage.setItem('asf_quizPassed', JSON.stringify(quizPassed));
     localStorage.setItem('asf_unlocked', JSON.stringify(unlocked));
@@ -111,30 +104,12 @@ function recomputeUnlocked() {
     }
 }
 
-// ========== AI CHAT FUNCTION ==========
-async function askGemini(question, context) {
-    if (!GEMINI_API_KEY) {
-        return "AI assistant is initializing. Please try again in a moment.";
-    }
-    
-    try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{
-                    parts: [{
-                        text: `You are a Bible study assistant. Answer based on this study context: ${context.substring(0, 2000)}\n\nQuestion: ${question}\n\nAnswer briefly and biblically:`
-                    }]
-                }]
-            })
-        });
-        const data = await response.json();
-        return data.candidates?.[0]?.content?.parts?.[0]?.text || "I couldn't answer that. Please ask another question.";
-    } catch (error) {
-        console.error('Gemini error:', error);
-        return "Sorry, I'm having trouble connecting. Please try again.";
-    }
+function loadLocalData() {
+    const savedQuiz = localStorage.getItem('asf_quizPassed');
+    const savedUnlocked = localStorage.getItem('asf_unlocked');
+    if (savedQuiz) quizPassed = JSON.parse(savedQuiz);
+    if (savedUnlocked) unlocked = JSON.parse(savedUnlocked);
+    recomputeUnlocked();
 }
 
 // ========== AUTH SCREEN RENDER ==========
@@ -143,7 +118,7 @@ function renderAuthScreen() {
         <div class="auth-container">
             <div class="auth-card">
                 <div class="auth-logo">
-                    <h1>ASF FOBIS</h1>
+                    <h1>✝️ ASF FOBIS</h1>
                     <p>Foundational Bible Study</p>
                 </div>
                 
@@ -177,6 +152,111 @@ function renderAuthScreen() {
     `;
 }
 
+function attachAuthEvents() {
+    document.querySelectorAll('.auth-tab').forEach(tab => {
+        tab.onclick = () => {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+            tab.classList.add('active');
+            document.getElementById(tab.dataset.tab + 'Form').classList.add('active');
+        };
+    });
+    
+    document.getElementById('emailLoginBtn')?.addEventListener('click', () => {
+        const email = document.getElementById('loginEmail').value;
+        const password = document.getElementById('loginPassword').value;
+        if (email && password) signInWithEmail(email, password);
+        else alert('Enter email and password');
+    });
+    
+    document.getElementById('googleLoginBtn')?.addEventListener('click', signInWithGoogle);
+    document.getElementById('googleSignupBtn')?.addEventListener('click', signInWithGoogle);
+    
+    document.getElementById('emailSignupBtn')?.addEventListener('click', () => {
+        const name = document.getElementById('signupName').value;
+        const email = document.getElementById('signupEmail').value;
+        const password = document.getElementById('signupPassword').value;
+        if (name && email && password.length >= 6) signUpWithEmail(email, password, name);
+        else alert('Fill all fields. Password min 6 chars');
+    });
+    
+    document.getElementById('guestContinueBtn')?.addEventListener('click', () => {
+        currentUser = { uid: 'guest', displayName: 'Guest', email: 'guest@local' };
+        localStorage.setItem('asf_guest_mode', 'true');
+        loadLocalData();
+        render();
+    });
+}
+
+// ========== BIBLE FUNCTIONS ==========
+function getBookOptions() {
+    const books = ['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalm','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'];
+    return books.map(b => `<option value="${b}">${b}</option>`).join('');
+}
+
+function showBibleVerse(ref) {
+    const content = document.getElementById('bibleContent');
+    if (!content) return;
+    
+    const normalized = normalizeReference(ref);
+    const verseText = getBibleText(ref);
+    
+    if (verseText && !verseText.includes('not found')) {
+        content.innerHTML = `<p><strong>${ref}</strong></p><p>${verseText}</p>`;
+    } else {
+        content.innerHTML = `<p>Verse not found. Try: John 3:16, Romans 3:23, Genesis 1:1, Psalm 23</p>`;
+    }
+}
+
+function showBibleChapter(book, chapterNum) {
+    const content = document.getElementById('bibleContent');
+    if (!content) return;
+    
+    let found = false;
+    let results = '';
+    
+    for (let [key, text] of Object.entries(bibleDB)) {
+        if (key.toLowerCase().startsWith(book.toLowerCase() + ' ' + chapterNum + ':')) {
+            results += `<p><strong>${key}</strong></p><p>${text}</p><hr>`;
+            found = true;
+        }
+    }
+    
+    if (found) {
+        content.innerHTML = results;
+    } else {
+        content.innerHTML = `<p>No verses found for ${book} ${chapterNum}. Try a different chapter.</p>`;
+    }
+}
+
+function normalizeReference(ref) {
+    if (!ref) return '';
+    let normalized = String(ref).trim().toLowerCase().replace(/\s+/g, ' ');
+    const bookMap = {
+        'gen': 'genesis', 'ex': 'exodus', 'lev': 'leviticus', 'num': 'numbers', 'deut': 'deuteronomy',
+        'josh': 'joshua', 'judg': 'judges', '1 sam': '1 samuel', '2 sam': '2 samuel',
+        '1 kgs': '1 kings', '2 kgs': '2 kings', '1 chron': '1 chronicles', '2 chron': '2 chronicles',
+        'ps': 'psalm', 'psa': 'psalm', 'prov': 'proverbs', 'eccl': 'ecclesiastes',
+        'isa': 'isaiah', 'jer': 'jeremiah', 'lam': 'lamentations', 'ezek': 'ezekiel', 'dan': 'daniel',
+        'hos': 'hosea', 'joel': 'joel', 'amos': 'amos', 'obad': 'obadiah', 'jonah': 'jonah',
+        'mic': 'micah', 'nah': 'nahum', 'hab': 'habakkuk', 'zeph': 'zephaniah', 'hag': 'haggai',
+        'zech': 'zechariah', 'mal': 'malachi', 'matt': 'matthew', 'mk': 'mark', 'lk': 'luke',
+        'jn': 'john', 'jhn': 'john', 'rom': 'romans', '1 cor': '1 corinthians', '2 cor': '2 corinthians',
+        'gal': 'galatians', 'eph': 'ephesians', 'phil': 'philippians', 'col': 'colossians',
+        '1 thess': '1 thessalonians', '2 thess': '2 thessalonians', '1 tim': '1 timothy', '2 tim': '2 timothy',
+        'titus': 'titus', 'philem': 'philemon', 'heb': 'hebrews', 'jas': 'james', '1 pet': '1 peter',
+        '2 pet': '2 peter', '1 jn': '1 john', '2 jn': '2 john', '3 jn': '3 john', 'rev': 'revelation'
+    };
+    
+    for (let [abbr, full] of Object.entries(bookMap)) {
+        if (normalized.startsWith(abbr + ' ')) {
+            normalized = full + normalized.substring(abbr.length);
+            break;
+        }
+    }
+    return normalized;
+}
+
 // ========== MAIN RENDER ==========
 function render() {
     if (!currentUser) {
@@ -205,14 +285,15 @@ function render() {
         const quiz = quizQuestions[i];
         let quizHtml = `<div class="quiz-toggle-container">
             <button class="quiz-toggle-btn" data-chapter="${i}">📝 ${quizPassed[i] ? 'Retake Quiz' : 'Take Quiz'}</button>
-            <div class="quiz-hidden" id="quiz-${i}">
+            <div class="quiz-hidden" id="quiz-${i}" style="display:none">
                 <div class="quiz-header"><h3>Chapter ${i+1} Quiz</h3><p>Need 6/10 to unlock next</p></div>`;
         
         for (let q = 0; q < 10; q++) {
             quizHtml += `<div class="quiz-question">${q+1}. ${quiz[q].question}</div>`;
             for (let opt = 0; opt < quiz[q].options.length; opt++) {
+                const isCorrect = opt === quiz[q].correct;
                 quizHtml += `<label class="quiz-option">
-                    <input type="radio" name="q${i}_${q}" value="${opt === quiz[q].correct ? 'correct' : 'wrong'}"> 
+                    <input type="radio" name="q${i}_${q}" value="${isCorrect ? 'correct' : 'wrong'}"> 
                     ${quiz[q].options[opt]}
                 </label>`;
             }
@@ -241,11 +322,11 @@ function render() {
     app.innerHTML = `
         <header class="app-header">
             <div class="logo-container">
-                <div><h1>ASF FOBIS</h1><span>Anglican Student Fellowship · FUTA</span></div>
+                <div><h1>✝️ ASF FOBIS</h1><span>Anglican Student Fellowship · FUTA</span></div>
             </div>
             <div class="header-actions">
                 <div class="user-info">
-                    <img src="${currentUser.photoURL || ''}" class="user-avatar" onerror="this.style.display='none'">
+                    ${currentUser.photoURL ? `<img src="${currentUser.photoURL}" class="user-avatar" onerror="this.style.display='none'">` : ''}
                     <span>${currentUser.displayName || currentUser.email}</span>
                     <button id="signOutBtn" class="signout-btn">Sign Out</button>
                 </div>
@@ -307,68 +388,30 @@ function render() {
     document.getElementById('chapter-' + currentChapter)?.classList.add('active');
 }
 
-function attachAuthEvents() {
-    document.querySelectorAll('.auth-tab').forEach(tab => {
-        tab.onclick = () => {
-            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
-            tab.classList.add('active');
-            document.getElementById(tab.dataset.tab + 'Form').classList.add('active');
-        };
-    });
-    
-    document.getElementById('emailLoginBtn')?.onclick = () => {
-        const email = document.getElementById('loginEmail').value;
-        const password = document.getElementById('loginPassword').value;
-        if (email && password) signInWithEmail(email, password);
-        else alert('Enter email and password');
-    };
-    
-    document.getElementById('googleLoginBtn')?.onclick = signInWithGoogle;
-    document.getElementById('googleSignupBtn')?.onclick = signInWithGoogle;
-    
-    document.getElementById('emailSignupBtn')?.onclick = () => {
-        const name = document.getElementById('signupName').value;
-        const email = document.getElementById('signupEmail').value;
-        const password = document.getElementById('signupPassword').value;
-        if (name && email && password.length >= 6) signUpWithEmail(email, password, name);
-        else alert('Fill all fields. Password min 6 chars');
-    };
-    
-    document.getElementById('guestContinueBtn')?.onclick = () => {
-        currentUser = { uid: 'guest', displayName: 'Guest', email: 'guest@local' };
-        loadLocalData();
-        render();
-    };
-}
-
-function loadLocalData() {
-    quizPassed = JSON.parse(localStorage.getItem('asf_quizPassed')) || new Array(10).fill(false);
-    unlocked = JSON.parse(localStorage.getItem('asf_unlocked')) || [true, false, false, false, false, false, false, false, false, false];
-    recomputeUnlocked();
-}
-
 function attachMainEvents() {
+    // Navigation
     document.querySelectorAll('.nav-link').forEach(link => {
-        link.onclick = (e) => {
+        link.addEventListener('click', (e) => {
             currentPage = link.dataset.page;
             if (currentUser && currentUser.uid !== 'guest') saveUserData(currentUser);
             render();
-        };
+        });
     });
     
+    // Chapter selection
     document.querySelectorAll('.chapter-link').forEach(link => {
-        link.onclick = (e) => {
+        link.addEventListener('click', (e) => {
             if (!link.classList.contains('unlocked')) return;
             currentChapter = parseInt(link.dataset.chapter);
             currentPage = 'studies';
             if (currentUser && currentUser.uid !== 'guest') saveUserData(currentUser);
             render();
-        };
+        });
     });
     
+    // Quiz submission
     document.querySelectorAll('.quiz-submit').forEach(btn => {
-        btn.onclick = () => {
+        btn.addEventListener('click', () => {
             const chap = parseInt(btn.dataset.chapter);
             if (!unlocked[chap]) return;
             let score = 0;
@@ -390,154 +433,64 @@ function attachMainEvents() {
             if (currentUser && currentUser.uid !== 'guest') saveUserData(currentUser);
             localStorage.setItem('asf_quizPassed', JSON.stringify(quizPassed));
             localStorage.setItem('asf_unlocked', JSON.stringify(unlocked));
-            render();
-        };
+            
+            // Re-render to update UI
+            setTimeout(() => render(), 500);
+        });
     });
     
+    // Quiz toggle
     document.querySelectorAll('.quiz-toggle-btn').forEach(btn => {
-        btn.onclick = () => {
+        btn.addEventListener('click', () => {
             const quiz = document.getElementById(`quiz-${btn.dataset.chapter}`);
-            if (quiz.style.display === 'none') {
+            if (quiz.style.display === 'none' || !quiz.style.display) {
                 quiz.style.display = 'block';
                 btn.innerHTML = '📝 Hide Quiz';
             } else {
                 quiz.style.display = 'none';
                 btn.innerHTML = `📝 ${quizPassed[btn.dataset.chapter] ? 'Retake' : 'Take'} Quiz`;
             }
-        };
+        });
     });
     
-    document.getElementById('signOutBtn')?.onclick = signOut;
+    // Sign out
+    document.getElementById('signOutBtn')?.addEventListener('click', signOut);
     
-    document.getElementById('themeToggle')?.onclick = () => {
+    // Theme toggle
+    document.getElementById('themeToggle')?.addEventListener('click', () => {
         document.body.classList.toggle('dark');
         localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
-    };
+    });
     
-    const chatBtn = document.getElementById('openAiChat');
-    const chat = document.getElementById('aiChat');
-    document.getElementById('closeAiChat')?.onclick = () => chat.classList.add('hidden');
-    chatBtn?.onclick = () => chat.classList.remove('hidden');
-    
-    document.getElementById('aiSend')?.onclick = async () => {
-        const input = document.getElementById('aiInput');
-        const question = input.value.trim();
-        if (!question) return;
-        const messages = document.getElementById('aiMessages');
-        messages.innerHTML += `<div class="message user">${escapeHtml(question)}</div>`;
-        input.value = '';
-        const context = chapters[currentChapter]?.text || '';
-        const answer = await askGemini(question, context);
-        messages.innerHTML += `<div class="message bot">${escapeHtml(answer)}</div>`;
-        messages.scrollTop = messages.scrollHeight;
-    };
-    
-    document.getElementById('bibleSearchBtn')?.onclick = () => {
+    // Bible search
+    document.getElementById('bibleSearchBtn')?.addEventListener('click', () => {
         const ref = document.getElementById('bibleSearch').value.trim();
         if (ref) showBibleVerse(ref);
-    };
+    });
     
-    document.getElementById('bibleReadBtn')?.onclick = () => {
+    // Bible read chapter
+    document.getElementById('bibleReadBtn')?.addEventListener('click', () => {
         const book = document.getElementById('bookSelect').value;
         const chapter = document.getElementById('chapterSelect').value;
         showBibleChapter(book, chapter);
-    };
-}
-
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-function getBookOptions() {
-    const books = ['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalm','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi','Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'];
-    return books.map(b => `<option value="${b}">${b}</option>`).join('');
-}
-
-function showBibleVerse(ref) {
-    const normalized = normalizeReference(ref);
-    const content = document.getElementById('bibleContent');
-    if (bibleDB[normalized]) {
-        content.innerHTML = `<p><strong>${ref}</strong></p><p>${bibleDB[normalized]}</p>`;
-    } else {
-        content.innerHTML = `<p>Verse not found in local database. Try: John 3:16, Romans 3:23, Genesis 1:1, Psalm 23, etc.</p><p>Available: Over 1000 ESV verses are included offline.</p>`;
-    }
-}
-
-function showBibleChapter(book, chapterNum) {
-    const content = document.getElementById('bibleContent');
-    let found = false;
-    let results = '';
-    
-    for (let [key, text] of Object.entries(bibleDB)) {
-        if (key.toLowerCase().startsWith(book.toLowerCase() + ' ' + chapterNum + ':')) {
-            results += `<p><strong>${key}</strong></p><p>${text}</p><hr>`;
-            found = true;
-        }
-    }
-    
-    if (found) {
-        content.innerHTML = results;
-    } else {
-        content.innerHTML = `<p>No verses found for ${book} ${chapterNum}. Try a different chapter or use the search for specific verses.</p>`;
-    }
-}
-
-function normalizeReference(ref) {
-    if (!ref) return '';
-    let normalized = String(ref).trim().toLowerCase().replace(/\s+/g, ' ');
-    const bookMap = {
-        'gen': 'genesis', 'ex': 'exodus', 'lev': 'leviticus', 'num': 'numbers', 'deut': 'deuteronomy',
-        'josh': 'joshuabook-of-joshua', 'judg': 'judges', '1 sam': '1 samuel', '2 sam': '2 samuel',
-        '1 kgs': '1 kings', '2 kgs': '2 kings', '1 chron': '1 chronicles', '2 chron': '2 chronicles',
-        'ps': 'psalm', 'psa': 'psalm', 'prov': 'proverbs', 'eccl': 'ecclesiastes', 'sos': 'song of solomon',
-        'isa': 'isaiah', 'jer': 'jeremiah', 'lam': 'lamentations', 'ezek': 'ezekiel', 'dan': 'daniel',
-        'hos': 'hosea', 'joel': 'joel', 'amos': 'amos', 'obad': 'obadiah', 'jonah': 'jonah',
-        'mic': 'micah', 'nah': 'nahum', 'hab': 'habakkuk', 'zeph': 'zephaniah', 'hag': 'haggai',
-        'zech': 'zechariah', 'mal': 'malachi', 'matt': 'matthew', 'mk': 'mark', 'lk': 'luke',
-        'jn': 'john', 'jhn': 'john', 'rom': 'romans', '1 cor': '1 corinthians', '2 cor': '2 corinthians',
-        'gal': 'galatians', 'eph': 'ephesians', 'phil': 'philippians', 'col': 'colossians',
-        '1 thess': '1 thessalonians', '2 thess': '2 thessalonians', '1 tim': '1 timothy', '2 tim': '2 timothy',
-        'titus': 'titus', 'philem': 'philemon', 'heb': 'hebrews', 'jas': 'james', '1 pet': '1 peter',
-        '2 pet': '2 peter', '1 jn': '1 john', '2 jn': '2 john', '3 jn': '3 john', 'rev': 'revelation'
-    };
-    
-    for (let [abbr, full] of Object.entries(bookMap)) {
-        if (normalized.startsWith(abbr + ' ')) {
-            normalized = full + normalized.substring(abbr.length);
-            break;
-        }
-    }
-    return normalized;
+    });
 }
 
 // Load saved theme
 if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark');
-
-// Fetch Gemini API key from backend (to keep it secure)
-async function fetchGeminiKey() {
-    try {
-        const response = await fetch('/api/gemini-key');
-        const data = await response.json();
-        GEMINI_API_KEY = data.key;
-    } catch (error) {
-        console.error('Failed to fetch Gemini key:', error);
-    }
-}
 
 // Auth state listener
 auth.onAuthStateChanged(async (user) => {
     if (user) {
         currentUser = user;
         await loadUserData(user);
-        await fetchGeminiKey();
-    } else if (!currentUser || currentUser.uid === 'guest') {
-        const guestData = localStorage.getItem('asf_guest_mode');
-        if (guestData === 'true') {
+    } else {
+        const guestMode = localStorage.getItem('asf_guest_mode');
+        if (guestMode === 'true') {
             currentUser = { uid: 'guest', displayName: 'Guest', email: 'guest@local' };
             loadLocalData();
-            await fetchGeminiKey();
+        } else {
+            currentUser = null;
         }
     }
     render();

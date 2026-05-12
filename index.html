@@ -5,32 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ASF FOBIS · Foundational Bible Study</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
 </head>
 <body>
     <div id="app"></div>
     
-    <div id="aiChat" class="ai-chat hidden">
-        <div class="ai-chat-header">
-            <h3>🤖 Ask about this study</h3>
-            <button id="closeAiChat">&times;</button>
-        </div>
-        <div class="ai-chat-messages" id="aiMessages">
-            <div class="message bot">Hi! Ask me anything about this Bible study topic.</div>
-        </div>
-        <div class="ai-chat-input">
-            <input type="text" id="aiInput" placeholder="Ask a question...">
-            <button id="aiSend">Send</button>
-        </div>
-    </div>
-    
-    <button id="openAiChat" class="ai-fab">💬</button>
-    
+    <!-- Firebase libraries -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    
+    <!-- YOUR CONFIG FILE - Create this locally! -->
+    <script src="firebase-config.js"></script>
+    
+    <!-- App files -->
     <script src="bible-data.js"></script>
     <script src="studies-data.js"></script>
     <script src="quiz-data.js"></script>
     <script src="app.js"></script>
+    
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/service-worker.js');
+        }
+    </script>
 </body>
 </html>
