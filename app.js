@@ -628,7 +628,7 @@ function render() {
             </div>
         </div>
         
-        <footer><p>© 2024 ASF FUTA | Scripture from ESV® Bible | Study offline with PWA</p></footer>
+        <footer><p>© 2026 ASF FUTA | Scripture from ESV® Bible | Study offline with PWA</p></footer>
     `;
     
     attachMainEvents();
