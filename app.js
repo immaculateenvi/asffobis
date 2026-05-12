@@ -12,54 +12,106 @@ let unlocked = [true, false, false, false, false, false, false, false, false, fa
 let aiChatVisible = false;
 let genAI = null;
 
-// ========== GEMINI AI INITIALIZATION ==========
+// ========== GEMINI AI INITIALIZATION (FIXED) ==========
 async function initGemini() {
     try {
-        const API_KEY = 'AIzaSyBkm3n5VxTO2AAItQcjXK0T2ZwD6qHuQJw';
-        // Using the global GoogleGenerativeAI from the CDN
-        if (typeof GoogleGenerativeAI !== 'undefined') {
-            genAI = new GoogleGenerativeAI(API_KEY);
-            console.log('Gemini AI initialized successfully');
-        } else {
-            console.warn('GoogleGenerativeAI not loaded yet');
+        const API_KEY = 'AIzaSyCQuu4dcgyUmTmoGxyoHFH_IWiei9AlQdU';
+        
+        // Check if the library loaded properly
+        if (typeof window.google === 'undefined' || !window.google.generativeai) {
+            console.warn('Google Generative AI library not loaded yet, retrying in 2 seconds...');
+            setTimeout(() => initGemini(), 2000);
+            return;
         }
+        
+        // FIXED: Proper way to initialize Gemini
+        const GoogleGenerativeAI = window.google.generativeai.GoogleGenerativeAI;
+        genAI = new GoogleGenerativeAI(API_KEY);
+        console.log('Gemini AI initialized successfully!');
+        
+        // Test the connection
+        try {
+            const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+            const testResult = await model.generateContent("Hello");
+            const testResponse = await testResult.response;
+            console.log('Gemini test successful:', testResponse.text());
+        } catch (testError) {
+            console.warn('Gemini test error:', testError);
+        }
+        
     } catch (error) {
         console.error('Gemini init failed:', error);
     }
 }
 
-// Send message to Gemini AI
+// Send message to Gemini AI - NOW SUPPORTS ANY QUESTION!
 async function sendToGemini(message) {
+    // Try to initialize if not already
     if (!genAI) {
         await initGemini();
         if (!genAI) {
-            return "AI assistant is initializing. Please try again in a moment.";
+            return "I'm having trouble connecting to the AI. Please check your internet connection and try again. In the meantime, you can browse the Bible and study materials offline!";
         }
     }
     
     try {
+        // Get current chapter context
+        let chapterContext = '';
+        if (typeof chapters !== 'undefined' && chapters[currentChapter]) {
+            chapterContext = `The user is currently on ${chapters[currentChapter].title}. `;
+        }
+        
         const model = genAI.getGenerativeModel({ model: "gemini-pro" });
-        const context = `You are a Bible study assistant for ASF FOBIS (Anglican Student Fellowship, Federal University of Technology Akure). 
-        Answer questions about the Bible, Christian faith, and the 10 study chapters: 
-        Study 1: Salvation, Study 2: Assurance of Salvation, Study 3: New Birth, Study 4: Burning the Bridge, 
-        Study 5: Personal Walk with God, Study 6: Fellowship with One Another, Study 7: The Holy Spirit, 
-        Study 8: Soul Winning, Study 9: Kingdom Financial Plan, Study 10: Christian Stewardship.
         
-        Current study chapter: ${currentChapter + 1} - ${chapters[currentChapter]?.title || 'General'}
-        
-        Keep answers faithful to Scripture (ESV translation), encouraging, practical for university students, and concise.
-        If asked about non-faith topics, politely redirect to Bible and faith discussions.`;
-        
-        const result = await model.generateContent(`${context}\n\nUser question: ${message}`);
+        const prompt = `You are a friendly, encouraging Bible study assistant for ASF FOBIS (Anglican Student Fellowship, Federal University of Technology Akure, Nigeria).
+
+IMPORTANT RULES:
+1. Be warm, friendly, and conversational like a caring mentor
+2. Give detailed, helpful answers - don't be too brief unless the question is simple
+3. Use the ESV Bible translation when citing verses
+4. Be practical for Nigerian university students
+5. If asked about non-faith topics, gently redirect to faith discussions
+6. You can answer ANY question about:
+   - Bible verses and their meanings
+   - Christian theology and doctrine
+   - Practical Christian living
+   - Prayer, worship, and spiritual growth
+   - The 10 study chapters (Salvation, Holy Spirit, etc.)
+   - Church history and Christian figures
+   - Comparisons between Christianity and other views
+   - Personal advice from a biblical perspective
+
+STUDY CONTEXT:
+${chapterContext}
+The 10 foundational studies cover: Salvation, Assurance of Salvation, New Birth, Burning the Bridge, Personal Walk with God, Fellowship, The Holy Spirit, Soul Winning, Kingdom Finances, and Christian Stewardship.
+
+USER'S QUESTION: ${message}
+
+Provide a helpful, thoughtful, and encouraging answer. Be specific and practical. Use relevant Bible verses when appropriate. If you don't know something, admit it honestly rather than making things up.`;
+
+        console.log('Sending to Gemini AI...');
+        const result = await model.generateContent(prompt);
         const response = await result.response;
-        return response.text();
+        const text = response.text();
+        
+        console.log('Gemini response received successfully!');
+        return text || "I'm here to help! What would you like to know about the Bible or your Christian walk?";
+        
     } catch (error) {
         console.error('Gemini error:', error);
-        return "I'm having trouble responding right now. Please check your connection and try again. If the problem persists, you can still access all study materials offline.";
+        
+        // More helpful error message
+        if (error.message && error.message.includes('API key')) {
+            return "⚠️ The AI service needs to be configured. Please contact the administrator to set up the Gemini API key. For now, you can still read the Bible and study materials!";
+        } else if (error.message && error.message.includes('network')) {
+            return "📡 Network issue detected. Please check your internet connection and try again. You can still read the Bible and your studies offline!";
+        }
+        
+        return "🙏 I'm having trouble connecting right now. Please try again in a moment. In the meantime, you can explore the Bible tab or continue your studies!";
     }
 }
 
-// ========== AUTH FUNCTIONS (Login Only - No Sign Up) ==========
+// ========== AUTH FUNCTIONS ==========
 async function signInWithGoogle() {
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
@@ -87,8 +139,6 @@ async function signInWithEmail(email, password) {
         return false;
     }
 }
-
-// Sign up function removed - only login allowed
 
 async function signOut() {
     try {
@@ -147,14 +197,14 @@ function loadLocalData() {
     recomputeUnlocked();
 }
 
-// ========== AUTH SCREEN RENDER (Login Only) ==========
+// ========== AUTH SCREEN RENDER ==========
 function renderAuthScreen() {
     return `
         <div class="auth-container">
             <div class="auth-card">
                 <div class="auth-logo">
                     <img src="asflogo.jpg" alt="ASF Logo" style="width: 80px; height: 80px; border-radius: 16px; margin-bottom: 16px; object-fit: cover;">
-                    <h1>✝️ ASF FOBIS</h1>
+                    <h1>ASF FOBIS</h1>
                     <p>Foundational Bible Study</p>
                 </div>
                 
@@ -246,41 +296,44 @@ function showBibleChapter(book, chapterNum) {
     }
 }
 
-// Show Bible references for current chapter
 function showChapterBibleReferences(chapterIndex) {
     const content = document.getElementById('chapterBibleRefs');
     if (!content) return;
     
-    if (typeof getChapterReferences !== 'undefined') {
-        const references = getChapterReferences(chapterIndex);
-        if (references && references.length > 0) {
-            let html = `<h3>📖 Bible References for this Study</h3>
-                        <p style="margin-bottom: 12px; color: #666;">Key verses used in ${chapters[chapterIndex].title}:</p>
-                        <ul style="list-style: none; padding: 0;">`;
-            for (let ref of references) {
-                html += `<li style="padding: 10px 0; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
-                    <div><strong>${ref.ref}</strong><br><span style="font-size: 0.85em; color: #666;">${ref.description}</span></div>
-                    <button class="read-ref-btn" data-ref="${ref.ref}" style="padding: 6px 16px; background: #8b1e1e; color: white; border: none; border-radius: 20px; cursor: pointer; font-size: 12px;">Read</button>
-                </li>`;
-            }
-            html += `</ul>`;
-            content.innerHTML = html;
-            
-            // Attach read buttons
-            document.querySelectorAll('.read-ref-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const ref = btn.dataset.ref;
-                    showBibleVerse(ref);
-                    // Switch to Bible tab to show the verse
-                    currentPage = 'bible';
-                    render();
-                });
-            });
-        } else {
-            content.innerHTML = `<p>📖 No specific Bible references documented for this chapter. Try using the Bible search above.</p>`;
+    if (typeof getChapterReferences === 'undefined') {
+        content.innerHTML = `<p>📖 Bible references will load shortly. Please refresh the page if this persists.</p>`;
+        return;
+    }
+    
+    if (typeof chapters === 'undefined') {
+        content.innerHTML = `<p>📖 Loading study content... Please wait.</p>`;
+        return;
+    }
+    
+    const references = getChapterReferences(chapterIndex);
+    if (references && references.length > 0) {
+        let html = `<h3>📖 Bible References for this Study</h3>
+                    <p style="margin-bottom: 12px; color: #666;">Key verses used in ${chapters[chapterIndex].title}:</p>
+                    <ul style="list-style: none; padding: 0;">`;
+        for (let ref of references) {
+            html += `<li style="padding: 10px 0; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <div><strong>${ref.ref}</strong><br><span style="font-size: 0.85em; color: #666;">${ref.description}</span></div>
+                <button class="read-ref-btn" data-ref="${ref.ref}" style="padding: 6px 16px; background: #8b1e1e; color: white; border: none; border-radius: 20px; cursor: pointer; font-size: 12px;">Read</button>
+            </li>`;
         }
+        html += `</ul>`;
+        content.innerHTML = html;
+        
+        document.querySelectorAll('.read-ref-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const ref = btn.dataset.ref;
+                showBibleVerse(ref);
+                currentPage = 'bible';
+                render();
+            });
+        });
     } else {
-        content.innerHTML = `<p>📖 Use the Bible tab above to read scripture references mentioned in this study.</p>`;
+        content.innerHTML = `<p>📖 No specific Bible references documented for this chapter. Try using the Bible search above.</p>`;
     }
 }
 
@@ -292,50 +345,86 @@ function attachAIEvents() {
     const sendBtn = document.getElementById('sendAiMessage');
     const input = document.getElementById('aiChatInput');
     
-    if (!fab) return;
+    if (!fab) {
+        console.log('AI Fab not found yet, will retry');
+        return;
+    }
     
-    fab.addEventListener('click', () => {
-        modal.classList.toggle('hidden');
+    // Remove any existing listeners to avoid duplicates
+    const newFab = fab.cloneNode(true);
+    fab.parentNode.replaceChild(newFab, fab);
+    
+    newFab.addEventListener('click', () => {
+        const modalEl = document.getElementById('aiChatModal');
+        if (modalEl) modalEl.classList.toggle('hidden');
     });
     
     if (closeBtn) {
-        closeBtn.addEventListener('click', () => {
-            modal.classList.add('hidden');
+        const newCloseBtn = closeBtn.cloneNode(true);
+        closeBtn.parentNode.replaceChild(newCloseBtn, closeBtn);
+        
+        newCloseBtn.addEventListener('click', () => {
+            const modalEl = document.getElementById('aiChatModal');
+            if (modalEl) modalEl.classList.add('hidden');
         });
     }
     
     if (sendBtn && input) {
-        sendBtn.addEventListener('click', async () => {
-            const message = input.value.trim();
+        const newSendBtn = sendBtn.cloneNode(true);
+        const newInput = input.cloneNode(true);
+        sendBtn.parentNode.replaceChild(newSendBtn, sendBtn);
+        input.parentNode.replaceChild(newInput, input);
+        
+        newSendBtn.addEventListener('click', async () => {
+            const message = newInput.value.trim();
             if (!message) return;
             
             const messagesDiv = document.getElementById('aiChatMessages');
-            messagesDiv.innerHTML += `<div class="message user">${escapeHtml(message)}</div>`;
-            input.value = '';
+            if (!messagesDiv) return;
+            
+            // Add user message
+            const userMsgDiv = document.createElement('div');
+            userMsgDiv.className = 'message user';
+            userMsgDiv.textContent = message;
+            messagesDiv.appendChild(userMsgDiv);
+            
+            newInput.value = '';
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
             
+            // Add loading indicator
             const loadingMsg = document.createElement('div');
             loadingMsg.className = 'message bot';
             loadingMsg.textContent = '🤔 Thinking...';
             messagesDiv.appendChild(loadingMsg);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
             
-            const response = await sendToGemini(message);
+            // Get response from Gemini (supports ANY question!)
+            let response;
+            try {
+                response = await sendToGemini(message);
+            } catch (error) {
+                console.error('AI error:', error);
+                response = "🙏 I'm having trouble connecting right now. Please check your internet connection and try again.";
+            }
+            
+            // Remove loading message
             loadingMsg.remove();
-            messagesDiv.innerHTML += `<div class="message bot">${escapeHtml(response)}</div>`;
+            
+            // Add bot response
+            const botMsgDiv = document.createElement('div');
+            botMsgDiv.className = 'message bot';
+            botMsgDiv.innerHTML = response.replace(/\n/g, '<br>');
+            messagesDiv.appendChild(botMsgDiv);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         });
         
-        input.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') sendBtn.click();
+        newInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                newSendBtn.click();
+            }
         });
     }
-}
-
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
 }
 
 // ========== MAIN RENDER ==========
@@ -343,6 +432,16 @@ function render() {
     if (!currentUser) {
         document.getElementById('app').innerHTML = renderAuthScreen();
         attachAuthEvents();
+        return;
+    }
+    
+    if (typeof chapters === 'undefined' || !chapters) {
+        document.getElementById('app').innerHTML = '<div style="text-align: center; padding: 50px;"><h2>Loading content...</h2><p>Please wait or refresh the page.</p></div>';
+        return;
+    }
+    
+    if (typeof quizQuestions === 'undefined' || !quizQuestions) {
+        document.getElementById('app').innerHTML = '<div style="text-align: center; padding: 50px;"><h2>Loading quiz data...</h2><p>Please wait or refresh the page.</p></div>';
         return;
     }
     
@@ -469,21 +568,25 @@ function render() {
         </div>
         
         <!-- AI Chat Floating Button & Modal -->
-        <button id="aiChatFab" class="ai-fab">🤖</button>
+        <button id="aiChatFab" class="ai-fab" title="Ask Bible Assistant">🤖</button>
         <div id="aiChatModal" class="ai-chat hidden">
             <div class="ai-chat-header">
                 <span>🤖 Bible Study Assistant</span>
                 <button id="closeAiChat" style="background: none; border: none; color: white; font-size: 20px; cursor: pointer;">✕</button>
             </div>
             <div class="ai-chat-messages" id="aiChatMessages">
-                <div class="message bot">👋 Hello! I'm your ASF Bible study assistant. Ask me anything about:<br>
-                • Bible verses and their meanings<br>
-                • The 10 study chapters<br>
-                • Christian faith and living<br>
-                • Questions from your studies</div>
+                <div class="message bot">👋 <strong>Welcome to your AI Bible Study Assistant!</strong><br><br>
+                I can answer ANY question you have about:<br><br>
+                • 📖 **Bible verses** - meaning, context, application<br>
+                • 🙏 **Christian theology** - salvation, Trinity, faith, grace<br>
+                • ✝️ **Practical living** - prayer, relationships, work, school<br>
+                • 📚 **Your 10 studies** - ask about any chapter!<br>
+                • 💡 **Tough questions** - doubts, hard passages, life challenges<br>
+                • 🌍 **Context for Nigerian students** - practical, relevant advice<br><br>
+                <em>Ask me anything! What would you like to know today?</em></div>
             </div>
             <div class="ai-chat-input">
-                <input type="text" id="aiChatInput" placeholder="Ask a question about the Bible or your studies...">
+                <input type="text" id="aiChatInput" placeholder="Ask me anything about the Bible, faith, or your studies...">
                 <button id="sendAiMessage">Send</button>
             </div>
         </div>
@@ -494,10 +597,8 @@ function render() {
     attachMainEvents();
     attachAIEvents();
     
-    // Show the current chapter
     document.getElementById('chapter-' + currentChapter)?.classList.add('active');
     
-    // Update Bible references for current chapter if on studies page
     if (currentPage === 'studies') {
         setTimeout(() => {
             showChapterBibleReferences(currentChapter);
@@ -506,7 +607,6 @@ function render() {
 }
 
 function attachMainEvents() {
-    // Navigation
     document.querySelectorAll('.nav-link').forEach(link => {
         link.addEventListener('click', (e) => {
             currentPage = link.dataset.page;
@@ -515,7 +615,6 @@ function attachMainEvents() {
         });
     });
     
-    // Chapter selection
     document.querySelectorAll('.chapter-link').forEach(link => {
         link.addEventListener('click', (e) => {
             if (!link.classList.contains('unlocked')) {
@@ -529,7 +628,6 @@ function attachMainEvents() {
         });
     });
     
-    // Quiz submission
     document.querySelectorAll('.quiz-submit').forEach(btn => {
         btn.addEventListener('click', () => {
             const chap = parseInt(btn.dataset.chapter);
@@ -548,7 +646,6 @@ function attachMainEvents() {
                 if (chap < 9) unlocked[chap+1] = true;
                 result.innerHTML = `✅ Passed! ${score}/10 - Chapter ${chap+2} unlocked!`;
                 result.className = 'result-banner pass';
-                // Also unlock if it's the last chapter
                 recomputeUnlocked();
             } else {
                 result.innerHTML = `❌ Failed! ${score}/10 (need 6/10 to pass). Please review the chapter and try again.`;
@@ -558,13 +655,10 @@ function attachMainEvents() {
             if (currentUser && currentUser.uid !== 'guest') saveUserData(currentUser);
             localStorage.setItem('asf_quizPassed', JSON.stringify(quizPassed));
             localStorage.setItem('asf_unlocked', JSON.stringify(unlocked));
-            
-            // Re-render to update UI
             setTimeout(() => render(), 500);
         });
     });
     
-    // Quiz toggle
     document.querySelectorAll('.quiz-toggle-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const quizDiv = document.getElementById(`quiz-${btn.dataset.chapter}`);
@@ -578,30 +672,25 @@ function attachMainEvents() {
         });
     });
     
-    // Sign out
     document.getElementById('signOutBtn')?.addEventListener('click', signOut);
     
-    // Theme toggle
     document.getElementById('themeToggle')?.addEventListener('click', () => {
         document.body.classList.toggle('dark');
         localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
     });
     
-    // Bible search
     document.getElementById('bibleSearchBtn')?.addEventListener('click', () => {
         const ref = document.getElementById('bibleSearch').value.trim();
         if (ref) showBibleVerse(ref);
         else alert('Enter a Bible reference (e.g., John 3:16)');
     });
     
-    // Bible read chapter
     document.getElementById('bibleReadBtn')?.addEventListener('click', () => {
         const book = document.getElementById('bookSelect').value;
         const chapter = document.getElementById('chapterSelect').value;
         if (book && chapter) showBibleChapter(book, chapter);
     });
     
-    // Enter key in Bible search
     document.getElementById('bibleSearch')?.addEventListener('keypress', (e) => {
         if (e.key === 'Enter') {
             document.getElementById('bibleSearchBtn')?.click();
@@ -611,24 +700,33 @@ function attachMainEvents() {
 
 // ========== INITIALIZATION ==========
 
-// Load saved theme
 if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark');
 
-// Initialize Gemini AI when app loads
 document.addEventListener('DOMContentLoaded', () => {
-    // Initialize local data for guest mode
-    if (localStorage.getItem('asf_guest_mode') === 'true') {
-        currentUser = { uid: 'guest', displayName: 'Guest', email: 'guest@local' };
-        loadLocalData();
-    }
+    const checkDataLoaded = setInterval(() => {
+        if (typeof chapters !== 'undefined' && typeof quizQuestions !== 'undefined') {
+            clearInterval(checkDataLoaded);
+            console.log('Data loaded successfully');
+            
+            if (localStorage.getItem('asf_guest_mode') === 'true') {
+                currentUser = { uid: 'guest', displayName: 'Guest', email: 'guest@local' };
+                loadLocalData();
+            }
+            
+            initGemini();
+            render();
+        }
+    }, 100);
     
-    // Initialize Gemini AI
-    initGemini();
-    
-    render();
+    setTimeout(() => {
+        clearInterval(checkDataLoaded);
+        if (typeof chapters === 'undefined') {
+            console.error('Failed to load data files');
+            document.getElementById('app').innerHTML = '<div style="text-align: center; padding: 50px;"><h2>Error Loading Content</h2><p>Please refresh the page. If the problem persists, check your internet connection.</p><button onclick="location.reload()">Refresh Page</button></div>';
+        }
+    }, 5000);
 });
 
-// Auth state listener
 auth.onAuthStateChanged(async (user) => {
     if (user) {
         currentUser = user;
@@ -642,19 +740,17 @@ auth.onAuthStateChanged(async (user) => {
             currentUser = null;
         }
     }
-    render();
+    if (typeof chapters !== 'undefined') {
+        render();
+    }
 });
 
-// Online/Offline detection for better UX
 window.addEventListener('online', () => {
     const toast = document.getElementById('offlineToast');
     if (toast) toast.classList.add('hidden');
-    console.log('Back online');
 });
 
 window.addEventListener('offline', () => {
-    console.log('You are offline - using cached content');
-    // Optional: show a small notification
     let toast = document.getElementById('offlineToast');
     if (!toast) {
         toast = document.createElement('div');
@@ -662,9 +758,6 @@ window.addEventListener('offline', () => {
         toast.className = 'offline-toast';
         toast.textContent = '⚠️ You are offline. Previously loaded content is still available.';
         document.body.appendChild(toast);
-        setTimeout(() => {
-            toast.classList.add('hidden');
-        }, 3000);
     }
     toast.classList.remove('hidden');
     setTimeout(() => {
@@ -672,14 +765,12 @@ window.addEventListener('offline', () => {
     }, 4000);
 });
 
-// Service Worker update handling
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(registration => {
         registration.addEventListener('updatefound', () => {
             const newWorker = registration.installing;
             newWorker.addEventListener('statechange', () => {
                 if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                    // Show update notification
                     let updateToast = document.getElementById('updateToast');
                     if (!updateToast) {
                         updateToast = document.createElement('div');
